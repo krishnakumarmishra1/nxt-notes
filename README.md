@@ -1,6 +1,6 @@
 # 🚀 NXT Notes - The Ultimate Full-Stack Productivity App
 
-![NXT Notes Banner]<img width="1908" height="907" alt="banner" src="https://github.com/user-attachments/assets/e23852a7-c114-4203-a146-291986c660e1" />
+NXT Notes <img width="1908" height="907" alt="banner" src="https://github.com/user-attachments/assets/e23852a7-c114-4203-a146-291986c660e1" />
 
 
 **NXT Notes** is a feature-rich, enterprise-grade note-taking application inspired by the best aspects of Google Keep and Notion. Built with modern web technologies, it offers a seamless, native-like experience across desktop and mobile devices with advanced customization, cloud synchronization, and robust security.
