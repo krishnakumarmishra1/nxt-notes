@@ -3,25 +3,20 @@ import { supabase } from '../supabaseClient';
 import imageCompression from 'browser-image-compression';
 import NoteToolbar from './NoteToolbar';
 
-export default function NoteCard({ note, fetchNotes, setEditingNote, allLabels, handleCopyNote, customNoteBgs, appTheme, viewMode }) {
+export default function NoteCard({ note, fetchNotes, setEditingNote, allLabels, handleCopyNote, handleDownloadNote, customNoteBgs, appTheme, viewMode, showToast }) {
   const fileInputRef = useRef(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false); 
   const [previewFont, setPreviewFont] = useState(null); 
-  
-  const formatTime = (dateString) => {
-    if (!dateString) return '';
-    return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-  };
 
   const updateDB = async (field, value) => {
     const { error } = await supabase.from('notes').update({ [field]: value }).eq('id', note.id);
     if (!error) fetchNotes();
   };
 
-  const handleTrash = async (e) => { e.stopPropagation(); updateDB('is_trashed', true); };
-  const handleRestore = async (e) => { e.stopPropagation(); updateDB('is_trashed', false); };
-  const handlePermanentDelete = async (e) => { e.stopPropagation(); await supabase.from('notes').delete().eq('id', note.id); fetchNotes(); };
+  const handleTrash = async (e) => { e.stopPropagation(); updateDB('is_trashed', true); if(showToast) showToast('Note moved to Trash'); };
+  const handleRestore = async (e) => { e.stopPropagation(); updateDB('is_trashed', false); if(showToast) showToast('Note restored'); };
+  const handlePermanentDelete = async (e) => { e.stopPropagation(); await supabase.from('notes').delete().eq('id', note.id); fetchNotes(); if(showToast) showToast('Note permanently deleted'); };
 
   const handleToggleLabel = async (label) => {
     let lbls = note.labels || [];
@@ -55,6 +50,9 @@ export default function NoteCard({ note, fetchNotes, setEditingNote, allLabels, 
       await supabase.storage.from('note-images').upload(filePath, compressedFile);
       const { data } = supabase.storage.from('note-images').getPublicUrl(filePath);
       await updateDB('image_url', data.publicUrl);
+      if(showToast) showToast('Image attached');
+    } catch {
+      if(showToast) showToast('Failed to upload image', 'error');
     } finally { setIsUploading(false); }
   };
 
@@ -67,8 +65,10 @@ export default function NoteCard({ note, fetchNotes, setEditingNote, allLabels, 
       await supabase.storage.from('note-images').upload(filePath, compressedFile);
       const { data } = supabase.storage.from('note-images').getPublicUrl(filePath);
       await updateDB('bg_image_url', data.publicUrl);
-    } catch (error) { alert("Failed to upload background image."); } 
-    finally { setIsUploading(false); }
+      if(showToast) showToast('Background theme applied');
+    } catch { 
+      if(showToast) showToast('Failed to upload background image', 'error'); 
+    } finally { setIsUploading(false); }
   };
 
   const shapeClass = note.frame_style || 'shape-rounded';
@@ -112,7 +112,6 @@ export default function NoteCard({ note, fetchNotes, setEditingNote, allLabels, 
     );
   };
 
-  // FIX: Accurate Background rendering for Colors vs Gradients vs Images
   const getBackgroundStyle = () => {
     if (note.bg_image_url) return { backgroundImage: `url(${note.bg_image_url})`, backgroundColor: (note.color && !note.color.includes('gradient')) ? note.color : '#ffffff' };
     if (note.color && note.color.includes('gradient')) return { backgroundImage: note.color };
@@ -165,7 +164,8 @@ export default function NoteCard({ note, fetchNotes, setEditingNote, allLabels, 
           onToggleLabel={handleToggleLabel} allLabels={allLabels} currentLabels={note.labels || []}
           isChecklist={note.is_checklist} onToggleChecklist={handleToggleChecklist}
           onDelete={handleTrash} onCopy={(e) => handleCopyNote(e, note)}
-          onArchive={(e) => { e.stopPropagation(); updateDB('is_archived', !note.is_archived); }} isArchived={note.is_archived}
+          onDownload={() => handleDownloadNote(note)}
+          onArchive={(e) => { e.stopPropagation(); updateDB('is_archived', !note.is_archived); if(showToast) showToast(note.is_archived ? 'Note unarchived' : 'Note archived'); }} isArchived={note.is_archived}
           onMenuToggle={(isOpen) => setIsMenuOpen(isOpen)} 
           hasBgImage={hasBgImage} 
         />
