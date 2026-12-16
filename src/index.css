@@ -12,7 +12,6 @@
 .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 10px; }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover { background-color: #94a3b8; }
 
-/* 22+ Font Classes */
 .font-handwriting { font-family: 'Caveat', cursive; font-size: 1.25em; }
 .font-pacifico { font-family: 'Pacifico', cursive; font-size: 1.1em; }
 .font-mono-code { font-family: 'Roboto Mono', monospace; }
@@ -36,14 +35,15 @@
 .font-shadows { font-family: 'Shadows Into Light', cursive; font-size: 1.1em; }
 .font-satisfy { font-family: 'Satisfy', cursive; font-size: 1.2em; }
 
-.shape-rectangle { border-radius: 4px; }
-.shape-rounded { border-radius: 16px; }
-.shape-circle { border-radius: 32px; }
+/* Note Shapes (Square/Varg और Rectangle शामिल) */
+.shape-rectangle { border-radius: 4px !important; }
+.shape-square { border-radius: 0px !important; aspect-ratio: 1/1; }
+.shape-rounded { border-radius: 16px !important; }
+.shape-circle { border-radius: 32px !important; }
 .shape-torn { border-radius: 4px 4px 0 0; clip-path: polygon(0% 0%, 100% 0%, 100% calc(100% - 10px), 95% 100%, 90% calc(100% - 10px), 85% 100%, 80% calc(100% - 10px), 75% 100%, 70% calc(100% - 10px), 65% 100%, 60% calc(100% - 10px), 55% 100%, 50% calc(100% - 10px), 45% 100%, 40% calc(100% - 10px), 35% 100%, 30% calc(100% - 10px), 25% 100%, 20% calc(100% - 10px), 15% 100%, 10% calc(100% - 10px), 5% 100%, 0% calc(100% - 10px)); padding-bottom: 20px !important; }
 .shape-leaf { border-radius: 32px 4px 32px 4px !important; }
 .shape-tag { clip-path: polygon(20px 0%, 100% 0%, 100% 100%, 0% 100%, 0% 20px); border-radius: 4px; }
 
-/* NEW: Image Background Text Highlight (No Glass Box) */
 .img-text-highlight {
   font-weight: 900 !important;
   text-shadow: 0px 1px 3px rgba(0,0,0,0.8), 0px 2px 10px rgba(0,0,0,0.6);
