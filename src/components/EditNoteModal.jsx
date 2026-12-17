@@ -3,7 +3,7 @@ import { supabase } from '../supabaseClient';
 import imageCompression from 'browser-image-compression';
 import NoteToolbar from './NoteToolbar';
 import ChecklistEditor from './ChecklistEditor';
-import { formatTime, getStats, getBgStyle, downloadNoteAsTxt, generateSmartTags } from '../utils/noteHelpers';
+import { formatTime, getStats, getBgStyle, getTextSizeClasses, downloadNoteAsTxt, generateSmartTags } from '../utils/noteHelpers';
 
 const DEFAULT_WIDTH = 650;
 const DEFAULT_HEIGHT = 550;
@@ -30,12 +30,12 @@ const EditNoteModal = forwardRef(function EditNoteModal(
   ref
 ) {
   const [previewFontEdit, setPreviewFontEdit] = useState(null);
+  const [previewSizeEdit, setPreviewSizeEdit] = useState(null);
   const [noteHistory, setNoteHistory] = useState([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
   const [isClosingEdit, setIsClosingEdit] = useState(false);
   const [isUploadingBg, setIsUploadingBg] = useState(false);
 
-  // Window states: Resizing, Maximize/Restore, Minimize
   const [modalSize, setModalSize] = useState({ width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT });
   const [isMaximized, setIsMaximized] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
@@ -59,13 +59,13 @@ const EditNoteModal = forwardRef(function EditNoteModal(
       setHistoryIndex(0);
       setIsClosingEdit(false);
       setPreviewFontEdit(null);
+      setPreviewSizeEdit(null);
       setModalSize({ width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT });
       setIsMaximized(false);
       setIsMinimized(false);
     }
   }, [editingNote?.id]);
 
-  // 8-point drag-to-resize (edges + corners)
   const startResize = (direction, e) => {
     if (isMobile || isMaximized || isMinimized) return;
     e.preventDefault();
@@ -256,6 +256,7 @@ const EditNoteModal = forwardRef(function EditNoteModal(
         image_url: editingNote.image_url,
         font_family: editingNote.font_family,
         text_color: editingNote.text_color,
+        text_size: editingNote.text_size || 'md',
         frame_style: editingNote.frame_style,
         labels: editingNote.labels,
         is_checklist: editingNote.is_checklist,
@@ -311,11 +312,11 @@ const EditNoteModal = forwardRef(function EditNoteModal(
   if (!editingNote || editingNote.is_trashed) return null;
 
   const activeFontEdit = previewFontEdit || editingNote.font_family || 'font-sans';
+  const activeSizeClasses = getTextSizeClasses(previewSizeEdit || editingNote.text_size || 'md');
   const editTextHighlight = editingNote.bg_image_url ? 'img-text-highlight' : '';
   const editStats = getStats(editingNote.content, editingNote.is_checklist, editingNote.checklist_items);
   const hasBgImage = !!editingNote.bg_image_url;
 
-  // Minimized Floating Bar View
   if (isMinimized) {
     return (
       <div
@@ -427,7 +428,6 @@ const EditNoteModal = forwardRef(function EditNoteModal(
         } ${isClosingEdit ? 'scale-95 translate-y-4 opacity-0' : 'scale-100 translate-y-0 opacity-100'}`}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        {/* Background Layer */}
         <div
           className={`absolute inset-0 z-0 bg-cover bg-center ${modalRadiusClass}`}
           style={getBgStyle(editingNote.color, editingNote.bg_image_url)}
@@ -435,58 +435,17 @@ const EditNoteModal = forwardRef(function EditNoteModal(
           {hasBgImage && <div className={`absolute inset-0 bg-black/25 ${modalRadiusClass}`}></div>}
         </div>
 
-        {/* Desktop 8-Way Draggable Resize Handles (Edges + Corners) */}
         {!isMobile && !isMaximized && (
           <>
-            <div
-              onPointerDown={(e) => startResize('n', e)}
-              onMouseDown={(e) => e.stopPropagation()}
-              className="absolute -top-1.5 left-4 right-4 h-3 cursor-ns-resize z-[85] touch-none"
-              title="Resize height"
-            />
-            <div
-              onPointerDown={(e) => startResize('s', e)}
-              onMouseDown={(e) => e.stopPropagation()}
-              className="absolute -bottom-1.5 left-4 right-4 h-3 cursor-ns-resize z-[85] touch-none"
-              title="Resize height"
-            />
-            <div
-              onPointerDown={(e) => startResize('w', e)}
-              onMouseDown={(e) => e.stopPropagation()}
-              className="absolute top-4 bottom-4 -left-1.5 w-3 cursor-ew-resize z-[85] touch-none"
-              title="Resize width"
-            />
-            <div
-              onPointerDown={(e) => startResize('e', e)}
-              onMouseDown={(e) => e.stopPropagation()}
-              className="absolute top-4 bottom-4 -right-1.5 w-3 cursor-ew-resize z-[85] touch-none"
-              title="Resize width"
-            />
+            <div onPointerDown={(e) => startResize('n', e)} onMouseDown={(e) => e.stopPropagation()} className="absolute -top-1.5 left-4 right-4 h-3 cursor-ns-resize z-[85] touch-none" title="Resize height" />
+            <div onPointerDown={(e) => startResize('s', e)} onMouseDown={(e) => e.stopPropagation()} className="absolute -bottom-1.5 left-4 right-4 h-3 cursor-ns-resize z-[85] touch-none" title="Resize height" />
+            <div onPointerDown={(e) => startResize('w', e)} onMouseDown={(e) => e.stopPropagation()} className="absolute top-4 bottom-4 -left-1.5 w-3 cursor-ew-resize z-[85] touch-none" title="Resize width" />
+            <div onPointerDown={(e) => startResize('e', e)} onMouseDown={(e) => e.stopPropagation()} className="absolute top-4 bottom-4 -right-1.5 w-3 cursor-ew-resize z-[85] touch-none" title="Resize width" />
 
-            <div
-              onPointerDown={(e) => startResize('nw', e)}
-              onMouseDown={(e) => e.stopPropagation()}
-              className="absolute -top-1.5 -left-1.5 w-4 h-4 cursor-nwse-resize z-[90] touch-none"
-              title="Resize"
-            />
-            <div
-              onPointerDown={(e) => startResize('ne', e)}
-              onMouseDown={(e) => e.stopPropagation()}
-              className="absolute -top-1.5 -right-1.5 w-4 h-4 cursor-nesw-resize z-[90] touch-none"
-              title="Resize"
-            />
-            <div
-              onPointerDown={(e) => startResize('sw', e)}
-              onMouseDown={(e) => e.stopPropagation()}
-              className="absolute -bottom-1.5 -left-1.5 w-4 h-4 cursor-nesw-resize z-[90] touch-none"
-              title="Resize"
-            />
-            <div
-              onPointerDown={(e) => startResize('se', e)}
-              onMouseDown={(e) => e.stopPropagation()}
-              className="absolute -bottom-1.5 -right-1.5 w-5 h-5 cursor-nwse-resize z-[90] touch-none flex items-end justify-end p-1"
-              title="Drag to resize"
-            >
+            <div onPointerDown={(e) => startResize('nw', e)} onMouseDown={(e) => e.stopPropagation()} className="absolute -top-1.5 -left-1.5 w-4 h-4 cursor-nwse-resize z-[90] touch-none" title="Resize" />
+            <div onPointerDown={(e) => startResize('ne', e)} onMouseDown={(e) => e.stopPropagation()} className="absolute -top-1.5 -right-1.5 w-4 h-4 cursor-nesw-resize z-[90] touch-none" title="Resize" />
+            <div onPointerDown={(e) => startResize('sw', e)} onMouseDown={(e) => e.stopPropagation()} className="absolute -bottom-1.5 -left-1.5 w-4 h-4 cursor-nesw-resize z-[90] touch-none" title="Resize" />
+            <div onPointerDown={(e) => startResize('se', e)} onMouseDown={(e) => e.stopPropagation()} className="absolute -bottom-1.5 -right-1.5 w-5 h-5 cursor-nwse-resize z-[90] touch-none flex items-end justify-end p-1" title="Drag to resize">
               <svg width="10" height="10" viewBox="0 0 10 10" className="text-gray-500/70 pointer-events-none">
                 <path d="M9 1L1 9M9 5L5 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
               </svg>
@@ -494,7 +453,6 @@ const EditNoteModal = forwardRef(function EditNoteModal(
           </>
         )}
 
-        {/* Modal Content Shell */}
         <div className="relative z-10 flex flex-col flex-1 h-full min-h-0">
           {isUploadingBg && (
             <div className={`absolute inset-0 bg-white/50 backdrop-blur-sm z-[100] flex flex-col items-center justify-center ${modalRadiusClass}`}>
@@ -508,7 +466,7 @@ const EditNoteModal = forwardRef(function EditNoteModal(
           {/* Top Window Header Bar */}
           <div
             onDoubleClick={() => !isMobile && setIsMaximized((prev) => !prev)}
-            className={`flex items-center justify-between px-3 sm:px-5 py-2.5 shrink-0 border-b border-black/10 z-20 ${
+            className={`flex items-center justify-between px-3 sm:px-5 py-2 shrink-0 border-b border-black/10 z-20 ${
               hasBgImage ? 'bg-white/25 backdrop-blur-md' : 'bg-black/[0.02]'
             } ${isMobile && isMaximized ? '' : 'rounded-t-2xl'}`}
           >
@@ -625,7 +583,7 @@ const EditNoteModal = forwardRef(function EditNoteModal(
               style={{ color: editingNote.text_color || '#111827' }}
               value={editingNote.title}
               onChange={(e) => handleEditChange('title', e.target.value)}
-              className={`w-full shrink-0 outline-none text-2xl sm:text-3xl font-bold mb-3 bg-transparent px-1 ${activeFontEdit} ${editTextHighlight}`}
+              className={`w-full shrink-0 outline-none font-bold mb-3 bg-transparent px-1 ${activeSizeClasses.modalTitle} ${activeFontEdit} ${editTextHighlight}`}
               placeholder="Title"
             />
 
@@ -636,13 +594,14 @@ const EditNoteModal = forwardRef(function EditNoteModal(
                 fontClass={activeFontEdit}
                 textColor={editingNote.text_color || '#111827'}
                 highlightClass={editTextHighlight}
+                textSizeClass={activeSizeClasses.modalBody}
               />
             ) : (
               <textarea
                 style={{ color: editingNote.text_color || '#111827' }}
                 value={editingNote.content}
                 onChange={(e) => handleEditChange('content', e.target.value)}
-                className={`w-full outline-none text-base sm:text-lg resize-none flex-1 min-h-[220px] bg-transparent font-medium leading-relaxed px-1 ${activeFontEdit} ${editTextHighlight}`}
+                className={`w-full outline-none resize-none flex-1 min-h-[220px] bg-transparent font-medium leading-relaxed px-1 ${activeSizeClasses.modalBody} ${activeFontEdit} ${editTextHighlight}`}
                 placeholder="Note content..."
               />
             )}
@@ -665,9 +624,9 @@ const EditNoteModal = forwardRef(function EditNoteModal(
             </div>
           </div>
 
-          {/* Bottom Toolbar Footer */}
+          {/* Compact Bottom Toolbar Footer */}
           <div
-            className={`shrink-0 px-3 pb-3 pt-2 sm:px-5 sm:pb-4 sm:pt-2.5 border-t border-black/10 z-50 ${
+            className={`shrink-0 px-3 py-2 sm:px-4 sm:py-2 border-t border-black/10 z-50 ${
               hasBgImage ? 'bg-white/85 backdrop-blur-xl' : 'bg-white/80 sm:bg-transparent backdrop-blur-xl sm:backdrop-blur-none'
             } ${isMobile && isMaximized ? '' : 'rounded-b-2xl'}`}
           >
@@ -677,6 +636,9 @@ const EditNoteModal = forwardRef(function EditNoteModal(
               currentFont={editingNote.font_family}
               onFontChange={(f) => handleEditChange('font_family', f)}
               onFontHover={setPreviewFontEdit}
+              currentTextSize={editingNote.text_size || 'md'}
+              onTextSizeChange={(sz) => handleEditChange('text_size', sz)}
+              onTextSizeHover={setPreviewSizeEdit}
               currentShape={editingNote.frame_style}
               onShapeChange={(s) => handleEditChange('frame_style', s)}
               currentColor={editingNote.color}

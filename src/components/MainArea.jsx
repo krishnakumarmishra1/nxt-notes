@@ -5,18 +5,22 @@ import NoteCard from './NoteCard';
 import NoteToolbar from './NoteToolbar';
 import EditNoteModal from './EditNoteModal';
 import ChecklistEditor from './ChecklistEditor';
-import { formatTime, getBgStyle, downloadNoteAsTxt, generateSmartTags } from '../utils/noteHelpers';
+import { formatTime, getBgStyle, getTextSizeClasses, downloadNoteAsTxt, generateSmartTags } from '../utils/noteHelpers';
 
 export default function MainArea({ notes, fetchNotes, selectedCategory, allLabels, searchQuery, viewMode, customNoteBgs, setCustomNoteBgs, appTheme, showToast }) {
+  const isLabelView = selectedCategory !== 'All Notes' && selectedCategory !== 'Trash' && selectedCategory !== 'Archive';
+
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [newColor, setNewColor] = useState('');
   const [newTextColor, setNewTextColor] = useState('#111827');
+  const [newTextSize, setNewTextSize] = useState('md');
+  const [previewSizeNew, setPreviewSizeNew] = useState(null);
   const [newBgImage, setNewBgImage] = useState('');
   const [newFont, setNewFont] = useState('font-sans');
   const [previewFontNew, setPreviewFontNew] = useState(null);
   const [newShape, setNewShape] = useState('shape-rounded');
-  const [newLabels, setNewLabels] = useState([]);
+  const [newLabels, setNewLabels] = useState(() => (isLabelView ? [selectedCategory] : []));
   const [isNewChecklist, setIsNewChecklist] = useState(false);
   const [newChecklistItems, setNewChecklistItems] = useState([]);
   const [imageFile, setImageFile] = useState(null);
@@ -36,6 +40,10 @@ export default function MainArea({ notes, fetchNotes, selectedCategory, allLabel
   const fileInputRef = useRef(null);
   const newNoteRef = useRef(null);
   const editModalRef = useRef(null);
+
+  useEffect(() => {
+    setNewLabels(isLabelView ? [selectedCategory] : []);
+  }, [selectedCategory, isLabelView]);
 
   const handleNewChange = (field, value) => {
     if (field === 'title') setTitle(value);
@@ -102,10 +110,13 @@ export default function MainArea({ notes, fetchNotes, selectedCategory, allLabel
     setContent('');
     setNewColor('');
     setNewTextColor('#111827');
+    setNewTextSize('md');
+    setPreviewSizeNew(null);
     setNewBgImage('');
     setNewFont('font-sans');
+    setPreviewFontNew(null);
     setNewShape('shape-rounded');
-    setNewLabels([]);
+    setNewLabels(isLabelView ? [selectedCategory] : []);
     setImageFile(null);
     setImagePreview(null);
     setIsNewChecklist(false);
@@ -160,9 +171,13 @@ export default function MainArea({ notes, fetchNotes, selectedCategory, allLabel
         uploadedImageUrl = data.publicUrl;
       }
 
+      const finalLabels = isLabelView && !newLabels.includes(selectedCategory)
+        ? [...newLabels, selectedCategory]
+        : newLabels;
+
       await supabase.from('notes').insert([{
         title, content, user_id: session.user.id, image_url: uploadedImageUrl,
-        color: newColor, bg_image_url: newBgImage, font_family: newFont, text_color: newTextColor, frame_style: newShape, labels: newLabels,
+        color: newColor, bg_image_url: newBgImage, font_family: newFont, text_color: newTextColor, text_size: newTextSize, frame_style: newShape, labels: finalLabels,
         is_trashed: false, is_archived: false, is_checklist: isNewChecklist, checklist_items: newChecklistItems, edit_history: []
       }]);
 
@@ -182,7 +197,7 @@ export default function MainArea({ notes, fetchNotes, selectedCategory, allLabel
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isNewBoxExpanded, title, content, imageFile, newColor, newTextColor, newBgImage, newFont, newShape, newLabels, isNewChecklist, newChecklistItems, showHistoryModal, isToolbarMenuOpen, zoomedImage]);
+  }, [isNewBoxExpanded, title, content, imageFile, newColor, newTextColor, newTextSize, newBgImage, newFont, newShape, newLabels, isNewChecklist, newChecklistItems, showHistoryModal, isToolbarMenuOpen, zoomedImage]);
 
   const openEditModal = (note) => {
     if (note.is_trashed) return;
@@ -213,7 +228,7 @@ export default function MainArea({ notes, fetchNotes, selectedCategory, allLabel
     const { data: { session } } = await supabase.auth.getSession();
     await supabase.from('notes').insert([{
       title: `${noteToCopy.title} (Copy)`, content: noteToCopy.content, user_id: session.user.id,
-      image_url: noteToCopy.image_url, color: noteToCopy.color, bg_image_url: noteToCopy.bg_image_url, font_family: noteToCopy.font_family, text_color: noteToCopy.text_color,
+      image_url: noteToCopy.image_url, color: noteToCopy.color, bg_image_url: noteToCopy.bg_image_url, font_family: noteToCopy.font_family, text_color: noteToCopy.text_color, text_size: noteToCopy.text_size || 'md',
       frame_style: noteToCopy.frame_style, labels: noteToCopy.labels, is_trashed: false, is_archived: false,
       is_checklist: noteToCopy.is_checklist, checklist_items: noteToCopy.checklist_items, edit_history: []
     }]);
@@ -262,6 +277,7 @@ export default function MainArea({ notes, fetchNotes, selectedCategory, allLabel
     : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-start';
 
   const activeFontNew = previewFontNew || newFont;
+  const activeNewSizeClasses = getTextSizeClasses(previewSizeNew || newTextSize);
   const newTextHighlight = newBgImage ? 'img-text-highlight' : '';
 
   return (
@@ -288,27 +304,28 @@ export default function MainArea({ notes, fetchNotes, selectedCategory, allLabel
               {isNewBoxExpanded && (
                 <div className="sm:hidden flex items-center justify-between px-4 py-3 shrink-0 bg-white/40 backdrop-blur-md border-b border-black/10 z-20 sticky top-0">
                   <button type="button" onClick={handleAddNote} className="flex items-center gap-1 font-bold text-gray-800 bg-white/50 px-3 py-1.5 rounded-lg shadow-sm"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="m15 18-6-6 6-6" /></svg> Back</button>
-                  <span className="text-sm font-bold text-gray-600">New Note</span>
+                  <span className="text-sm font-bold text-gray-600">{isLabelView ? `New in ${selectedCategory}` : 'New Note'}</span>
                 </div>
               )}
 
               <div className={`flex-1 flex flex-col overflow-y-auto custom-scrollbar ${isNewBoxExpanded ? 'p-4 sm:p-6' : ''}`}>
-                {isNewBoxExpanded && <input type="text" style={{ color: newTextColor }} placeholder="Title" value={title} onChange={(e) => handleNewChange('title', e.target.value)} className={`w-full shrink-0 outline-none text-2xl md:text-3xl font-bold placeholder-gray-500 mb-3 bg-transparent px-2 ${activeFontNew} ${newTextHighlight}`} />}
-                {isNewChecklist ? <ChecklistEditor items={newChecklistItems} setItems={setNewChecklistItems} fontClass={activeFontNew} textColor={newTextColor} highlightClass={newTextHighlight} /> : <textarea style={{ color: newTextColor }} placeholder="Write Your NXT Note..." value={content} onChange={(e) => handleNewChange('content', e.target.value)} className={`w-full outline-none text-base md:text-lg placeholder-gray-600 resize-none bg-transparent font-medium px-2 flex-1 min-h-[120px] max-h-[60vh] ${activeFontNew} ${newTextHighlight}`} />}
+                {isNewBoxExpanded && <input type="text" style={{ color: newTextColor }} placeholder="Title" value={title} onChange={(e) => handleNewChange('title', e.target.value)} className={`w-full shrink-0 outline-none font-bold placeholder-gray-500 mb-3 bg-transparent px-2 ${activeNewSizeClasses.modalTitle} ${activeFontNew} ${newTextHighlight}`} />}
+                {isNewChecklist ? <ChecklistEditor items={newChecklistItems} setItems={setNewChecklistItems} fontClass={activeFontNew} textColor={newTextColor} highlightClass={newTextHighlight} textSizeClass={activeNewSizeClasses.modalBody} /> : <textarea style={{ color: newTextColor }} placeholder={isLabelView ? `Write a note in "${selectedCategory}"...` : 'Write Your NXT Note...'} value={content} onChange={(e) => handleNewChange('content', e.target.value)} className={`w-full outline-none placeholder-gray-600 resize-none bg-transparent font-medium px-2 flex-1 ${isNewBoxExpanded ? 'min-h-[120px] max-h-[60vh]' : 'h-7'} ${activeNewSizeClasses.modalBody} ${activeFontNew} ${newTextHighlight}`} />}
                 {imagePreview && (
                   <div className="relative mb-3 mt-3 shrink-0">
                     <img src={imagePreview} className="w-full max-h-60 object-contain rounded-xl bg-black/5 cursor-zoom-in" onClick={() => setZoomedImage(imagePreview)} />
                     <button type="button" onClick={() => { setImageFile(null); setImagePreview(null); }} className="absolute top-2 right-2 bg-gray-900/80 text-white rounded-full p-1.5 hover:bg-red-600"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
                   </div>
                 )}
-                {newLabels.length > 0 && <div className="shrink-0 mt-auto pt-4 flex flex-wrap gap-1.5 px-2 mb-2">{newLabels.map((l) => <span key={l} className="bg-gray-900 text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm">{l}</span>)}</div>}
+                {newLabels.length > 0 && isNewBoxExpanded && <div className="shrink-0 mt-auto pt-4 flex flex-wrap gap-1.5 px-2 mb-2">{newLabels.map((l) => <span key={l} className="bg-gray-900 text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm">{l}</span>)}</div>}
               </div>
 
               {isNewBoxExpanded && (
-                <div className="shrink-0 bg-white/90 sm:bg-transparent backdrop-blur-xl sm:backdrop-blur-none px-3 pb-4 pt-2 sm:px-5 sm:pb-4 sm:mt-2 sm:border-t sm:border-black/10 z-50">
+                <div className="shrink-0 bg-white/90 sm:bg-transparent backdrop-blur-xl sm:backdrop-blur-none px-3 py-2 sm:px-4 sm:py-2 sm:mt-2 sm:border-t sm:border-black/10 z-50">
                   <NoteToolbar
                     isEditing={true} appTheme={appTheme}
                     currentFont={newFont} onFontChange={setNewFont} onFontHover={setPreviewFontNew}
+                    currentTextSize={newTextSize} onTextSizeChange={setNewTextSize} onTextSizeHover={setPreviewSizeNew}
                     currentShape={newShape} onShapeChange={setNewShape}
                     currentTextColor={newTextColor} onTextColorChange={setNewTextColor}
                     onThemeChange={(theme) => { if (theme.color !== undefined) setNewColor(theme.color); if (theme.bg_image_url !== undefined) setNewBgImage(theme.bg_image_url); }}
@@ -335,7 +352,6 @@ export default function MainArea({ notes, fetchNotes, selectedCategory, allLabel
         </div>
       </div>
 
-      {/* Upgraded Google Keep-Style Resizable Edit Modal */}
       <EditNoteModal
         ref={editModalRef}
         editingNote={editingNote}
@@ -354,7 +370,6 @@ export default function MainArea({ notes, fetchNotes, selectedCategory, allLabel
         onCloseComplete={() => setEditingNote(null)}
       />
 
-      {/* History Modal */}
       {showHistoryModal && editingNote && (
         <div className="fixed inset-0 bg-gray-900/60 flex items-center justify-center p-4 sm:p-8 z-[90] transition-opacity">
           <div className="bg-white sm:rounded-2xl shadow-2xl w-full h-full sm:h-auto sm:max-h-[85vh] sm:max-w-2xl p-4 sm:p-6 relative flex flex-col">
@@ -380,7 +395,6 @@ export default function MainArea({ notes, fetchNotes, selectedCategory, allLabel
         </div>
       )}
 
-      {/* Zoomed Image Modal */}
       {zoomedImage && (
         <div className="fixed inset-0 bg-black/85 z-[110] flex items-center justify-center p-4 cursor-zoom-out" onClick={() => setZoomedImage(null)}>
           <img src={zoomedImage} alt="Zoomed" className="max-w-full max-h-full object-contain rounded-xl shadow-2xl" />

@@ -37,6 +37,42 @@ export const getBgStyle = (color, bgImage) => {
   return { backgroundColor: color || 'var(--app-bg, rgba(255,255,255,0.7))' };
 };
 
+export const getTextSizeClasses = (size = 'md') => {
+  const map = {
+    xs: {
+      cardTitle: 'text-sm',
+      cardBody: 'text-xs',
+      modalTitle: 'text-lg sm:text-xl',
+      modalBody: 'text-xs sm:text-sm',
+    },
+    sm: {
+      cardTitle: 'text-base',
+      cardBody: 'text-[13px]',
+      modalTitle: 'text-xl sm:text-2xl',
+      modalBody: 'text-sm sm:text-base',
+    },
+    md: {
+      cardTitle: 'text-lg',
+      cardBody: 'text-sm',
+      modalTitle: 'text-2xl sm:text-3xl',
+      modalBody: 'text-base sm:text-lg',
+    },
+    lg: {
+      cardTitle: 'text-xl',
+      cardBody: 'text-base',
+      modalTitle: 'text-3xl sm:text-4xl',
+      modalBody: 'text-lg sm:text-xl',
+    },
+    xl: {
+      cardTitle: 'text-2xl',
+      cardBody: 'text-lg',
+      modalTitle: 'text-4xl sm:text-5xl',
+      modalBody: 'text-xl sm:text-2xl',
+    },
+  };
+  return map[size] || map.md;
+};
+
 export const downloadNoteAsTxt = (noteObj, showToast) => {
   const titleText = noteObj.title || 'Untitled Note';
   const bodyText = noteObj.is_checklist

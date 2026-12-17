@@ -1,4 +1,4 @@
-export default function ChecklistEditor({ items, setItems, fontClass, textColor, highlightClass }) {
+export default function ChecklistEditor({ items, setItems, fontClass, textColor, highlightClass, textSizeClass = 'text-base sm:text-lg' }) {
   const updateItem = (id, text, is_completed) => {
     setItems(items.map((item) => (item.id === id ? { ...item, text, is_completed } : item)));
   };
@@ -27,7 +27,7 @@ export default function ChecklistEditor({ items, setItems, fontClass, textColor,
             value={item.text}
             onChange={(e) => updateItem(item.id, e.target.value, item.is_completed)}
             placeholder="List item"
-            className={`flex-1 bg-transparent outline-none font-bold ${item.is_completed ? 'line-through opacity-70' : ''} ${fontClass} ${highlightClass}`}
+            className={`flex-1 bg-transparent outline-none font-bold ${textSizeClass} ${item.is_completed ? 'line-through opacity-70' : ''} ${fontClass} ${highlightClass}`}
             autoFocus={item.text === ''}
           />
           <button
@@ -51,7 +51,7 @@ export default function ChecklistEditor({ items, setItems, fontClass, textColor,
           onFocus={addItem}
           value=""
           onChange={() => {}}
-          className={`flex-1 bg-transparent outline-none font-bold ${fontClass} ${highlightClass}`}
+          className={`flex-1 bg-transparent outline-none font-bold ${textSizeClass} ${fontClass} ${highlightClass}`}
         />
       </div>
     </div>
